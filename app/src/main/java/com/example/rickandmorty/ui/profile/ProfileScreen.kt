@@ -64,9 +64,7 @@ fun ProfileScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Imagen de perfil del usuario
-            // Si tienes una imagen personal, puedes cargarla desde assets o drawable
-            // Por ahora uso un placeholder
+
             Image(
                 painter = painterResource(id = android.R.drawable.ic_menu_gallery),
                 contentDescription = "Profile Picture",
@@ -75,20 +73,9 @@ fun ProfileScreen(
                     .clip(CircleShape)
             )
 
-            // Si quieres usar tu propia imagen desde assets:
-            // AsyncImage(
-            //     model = ImageRequest.Builder(LocalContext.current)
-            //         .data("file:///android_asset/profile_picture.jpg")
-            //         .build(),
-            //     contentDescription = "Profile Picture",
-            //     modifier = Modifier
-            //         .size(150.dp)
-            //         .clip(CircleShape)
-            // )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Nombre completo
             Text(
                 text = "Mariana Castañeda",
                 style = MaterialTheme.typography.headlineMedium,
@@ -99,7 +86,6 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Carné
             Text(
                 text = "24481",
                 style = MaterialTheme.typography.titleLarge,
@@ -109,7 +95,6 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(48.dp))
 
-            // Botón de cerrar sesión
             Button(onClick = onLogout) {
                 Text(
                     text = "Cerrar sesión",

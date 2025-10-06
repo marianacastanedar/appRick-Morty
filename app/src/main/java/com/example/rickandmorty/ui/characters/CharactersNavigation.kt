@@ -9,7 +9,6 @@ import kotlinx.serialization.Serializable
 import com.example.rickandmorty.navigation.CharactersGraph
 import com.example.rickandmorty.ui.characterdetail.CharacterDetailScreen
 
-// Character routes
 @Serializable
 object CharactersList
 

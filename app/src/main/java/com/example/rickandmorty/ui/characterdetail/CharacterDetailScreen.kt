@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,26 +33,37 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import kotlinx.serialization.Serializable
-import com.example.rickandmorty.CharacterDb
+import com.example.rickandmorty.Character
 
-@Serializable
-data class CharacterDetail(
-    val characterId: Int
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CharacterDetailScreen(
     characterId: Int,
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CharacterDetailViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    CharacterDetailScreenContent(
+        state = state,
+        onNavigateBack = onNavigateBack,
+        onRetry = { viewModel.loadCharacter() },
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CharacterDetailScreenContent(
+    state: CharacterDetailState,
+    onNavigateBack: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val characterDb = CharacterDb()
-    val character = characterDb.getCharacterById(characterId)
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -76,48 +90,72 @@ fun CharacterDetailScreen(
         },
         modifier = modifier
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
         ) {
-
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(character.image)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = character.name,
-                modifier = Modifier
-                    .size(200.dp)
-                    .clip(CircleShape)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-
-            Text(
-                text = character.name,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                DetailRow(label = "Species:", value = character.species)
-                DetailRow(label = "Status:", value = character.status)
-                DetailRow(label = "Gender:", value = character.gender)
+            when {
+                state.isLoading -> LoadingScreen(
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                state.hasError -> ErrorScreen(
+                    onRetry = onRetry,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                state.data != null -> {
+                    CharacterDetailContent(
+                        character = state.data,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp)
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+fun CharacterDetailContent(
+    character: Character,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(character.image)
+                .crossfade(true)
+                .build(),
+            contentDescription = character.name,
+            modifier = Modifier
+                .size(200.dp)
+                .clip(CircleShape)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = character.name,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            DetailRow(label = "Species:", value = character.species)
+            DetailRow(label = "Status:", value = character.status)
+            DetailRow(label = "Gender:", value = character.gender)
         }
     }
 }
@@ -147,11 +185,47 @@ fun DetailRow(
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun CharacterDetailScreenPreview() {
-    CharacterDetailScreen(
-        characterId = 1,
-        onNavigateBack = {}
-    )
+private fun LoadingScreen(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator()
+        Text(
+            text = "Cargando...",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun ErrorScreen(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Error al obtener personaje.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+        Text(
+            text = "Intenta de nuevo",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+        Button(onClick = onRetry) {
+            Text("Reintentar")
+        }
+    }
 }

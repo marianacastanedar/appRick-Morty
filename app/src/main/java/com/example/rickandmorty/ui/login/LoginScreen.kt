@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.Serializable
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 @Serializable
 data object Login
@@ -28,35 +32,41 @@ fun LoginScreen(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxSize()
+            .fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.weight(1f))
 
-
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(onClick = onStartClick) {
-            Text(
-                text = "Empezar",
-                style = MaterialTheme.typography.bodyLarge
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AsyncImage(
+                model = "https://i.pinimg.com/originals/f1/0c/e7/f10ce7a1b731659e3d215c110b18926f.png",
+                contentDescription = "Logo",
+                modifier = Modifier.size(300.dp)
             )
+
+            Button(onClick = onStartClick) {
+                Text(
+                    text = "Empezar",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
         }
 
         Spacer(modifier = Modifier.weight(1f))
-
 
         Text(
             text = "Mariana Castañeda - 24481",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier
+            modifier = Modifier.padding(bottom = 16.dp)
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
+
 
 @Preview(showBackground = true)
 @Composable

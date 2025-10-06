@@ -32,7 +32,8 @@ import com.example.rickandmorty.ui.locations.LocationsScreen
 import com.example.rickandmorty.ui.locationdetail.LocationDetailScreen
 import com.example.rickandmorty.ui.profile.ProfileScreen
 
-// Route definitions for main navigation
+//acá trate de poner las navigations en esta misma en lugar de tener Charactersnavigation y locationsnavigation
+
 @Serializable
 object CharactersGraph
 
@@ -45,21 +46,18 @@ object ProfileRoute
 @Serializable
 object MainGraph
 
-// Characters nested routes
 @Serializable
 object CharactersList
 
 @Serializable
 data class CharacterDetail(val characterId: Int)
 
-// Locations nested routes
 @Serializable
 object LocationsList
 
 @Serializable
 data class LocationDetail(val locationId: Int)
 
-// Bottom navigation items
 data class BottomNavItem(
     val route: Any,
     val title: String,
@@ -77,7 +75,6 @@ fun AppNavigation(
         startDestination = Login,
         modifier = modifier
     ) {
-        // Login screen
         composable<Login> {
             LoginScreen(
                 onStartClick = {
@@ -90,7 +87,6 @@ fun AppNavigation(
             )
         }
 
-        // Main app with bottom navigation
         composable<MainGraph> {
             MainAppScreen()
         }
@@ -161,7 +157,6 @@ fun MainAppScreen() {
             startDestination = CharactersGraph,
             modifier = Modifier.padding(innerPadding)
         ) {
-            // Characters nested navigation
             navigation<CharactersGraph>(
                 startDestination = CharactersList
             ) {
@@ -186,7 +181,6 @@ fun MainAppScreen() {
                 }
             }
 
-            // Locations nested navigation
             navigation<LocationsGraph>(
                 startDestination = LocationsList
             ) {
@@ -211,7 +205,6 @@ fun MainAppScreen() {
                 }
             }
 
-            // Profile screen
             composable<ProfileRoute> {
                 ProfileScreen(
                     onLogout = {
