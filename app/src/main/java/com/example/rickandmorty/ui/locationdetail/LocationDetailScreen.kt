@@ -19,45 +19,44 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.serialization.Serializable
-import com.example.rickandmorty.LocationDb
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
-@Serializable
-data class LocationDetail(
-    val locationId: Int
-)
+@Composable
+fun LocationDetailScreen(
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: LocationDetailViewModel = viewModel(factory = LocationDetailViewModel.Factory)
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LocationDetailScreenContent(
+        location = state.location,
+        onNavigateBack = onNavigateBack,
+        modifier = modifier
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LocationDetailScreen(
-    locationId: Int,
+fun LocationDetailScreenContent(
+    location: com.example.rickandmorty.Location?,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val locationDb = LocationDb()
-    val location = locationDb.getLocationById(locationId)
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        text = "Location Detail",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
+                title = { Text("Location Detail", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -69,41 +68,41 @@ fun LocationDetailScreen(
         },
         modifier = modifier
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            // Nombre de la locación
-            Text(
-                text = location.name,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Información de la locación
+        location?.let {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                DetailRow(label = "ID:", value = location.id.toString())
-                DetailRow(label = "Name:", value = location.name)
-                DetailRow(label = "Type:", value = location.type)
-                DetailRow(label = "Dimension:", value = location.dimension)
+                Text(
+                    text = it.name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(Modifier.height(32.dp))
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    LocationDetailRow("ID:", it.id.toString())
+                    LocationDetailRow("Name:", it.name)
+                    LocationDetailRow("Type:", it.type)
+                    LocationDetailRow("Dimension:", it.dimension)
+                }
             }
         }
     }
 }
 
 @Composable
-fun DetailRow(
+private fun LocationDetailRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier
@@ -125,13 +124,4 @@ fun DetailRow(
             color = MaterialTheme.colorScheme.onSurface
         )
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun LocationDetailScreenPreview() {
-    LocationDetailScreen(
-        locationId = 1,
-        onNavigateBack = {}
-    )
 }

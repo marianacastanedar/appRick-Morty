@@ -3,6 +3,7 @@ package com.example.rickandmorty.navigation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -11,28 +12,33 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
-import androidx.navigation.toRoute
-import kotlinx.serialization.Serializable
+import com.example.rickandmorty.data.datastore.UserPreferences
+import com.example.rickandmorty.ui.characterdetail.CharacterDetail
+import com.example.rickandmorty.ui.characterdetail.CharacterDetailScreen
+import com.example.rickandmorty.ui.characters.CharactersList
+import com.example.rickandmorty.ui.characters.CharactersScreen
+import com.example.rickandmorty.ui.locationdetail.LocationDetail
+import com.example.rickandmorty.ui.locationdetail.LocationDetailScreen
+import com.example.rickandmorty.ui.locations.LocationsList
+import com.example.rickandmorty.ui.locations.LocationsScreen
 import com.example.rickandmorty.ui.login.Login
 import com.example.rickandmorty.ui.login.LoginScreen
-import com.example.rickandmorty.ui.characters.CharactersScreen
-import com.example.rickandmorty.ui.characterdetail.CharacterDetailScreen
-import com.example.rickandmorty.ui.locations.LocationsScreen
-import com.example.rickandmorty.ui.locationdetail.LocationDetailScreen
+import com.example.rickandmorty.ui.profile.ProfileRoute
 import com.example.rickandmorty.ui.profile.ProfileScreen
-
-//acá trate de poner las navigations en esta misma en lugar de tener Charactersnavigation y locationsnavigation
+import kotlinx.serialization.Serializable
 
 @Serializable
 object CharactersGraph
@@ -41,22 +47,7 @@ object CharactersGraph
 object LocationsGraph
 
 @Serializable
-object ProfileRoute
-
-@Serializable
 object MainGraph
-
-@Serializable
-object CharactersList
-
-@Serializable
-data class CharacterDetail(val characterId: Int)
-
-@Serializable
-object LocationsList
-
-@Serializable
-data class LocationDetail(val locationId: Int)
 
 data class BottomNavItem(
     val route: Any,
@@ -69,19 +60,28 @@ fun AppNavigation(
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val userPreferences = UserPreferences(context)
+    val userName by userPreferences.userName.collectAsStateWithLifecycle(initialValue = null)
+
+    LaunchedEffect(userName) {
+        if (userName != null) {
+            navController.navigate(MainGraph) {
+                popUpTo(Login) { inclusive = true }
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
-        startDestination = Login,
+        startDestination = if (userName != null) MainGraph else Login,
         modifier = modifier
     ) {
         composable<Login> {
             LoginScreen(
-                onStartClick = {
+                onLoginSuccess = {
                     navController.navigate(MainGraph) {
-                        popUpTo<Login> {
-                            inclusive = true
-                        }
+                        popUpTo(Login) { inclusive = true }
                     }
                 }
             )
@@ -113,7 +113,7 @@ fun MainAppScreen() {
         BottomNavItem(
             route = ProfileRoute,
             title = "Profile",
-            icon = Icons.Filled.Person
+            icon = Icons.Filled.AccountCircle
         )
     )
 
@@ -170,13 +170,9 @@ fun MainAppScreen() {
                     )
                 }
 
-                composable<CharacterDetail> { backStackEntry ->
-                    val destination = backStackEntry.toRoute<CharacterDetail>()
+                composable<CharacterDetail> {
                     CharacterDetailScreen(
-                        characterId = destination.characterId,
-                        onNavigateBack = {
-                            navController.popBackStack()
-                        }
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
             }
@@ -194,13 +190,9 @@ fun MainAppScreen() {
                     )
                 }
 
-                composable<LocationDetail> { backStackEntry ->
-                    val destination = backStackEntry.toRoute<LocationDetail>()
+                composable<LocationDetail> {
                     LocationDetailScreen(
-                        locationId = destination.locationId,
-                        onNavigateBack = {
-                            navController.popBackStack()
-                        }
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
             }
@@ -208,11 +200,8 @@ fun MainAppScreen() {
             composable<ProfileRoute> {
                 ProfileScreen(
                     onLogout = {
-                        // Navigate back to login and clear entire backstack
                         navController.navigate(Login) {
-                            popUpTo(0) {
-                                inclusive = true
-                            }
+                            popUpTo(0) { inclusive = true }
                         }
                     }
                 )

@@ -1,5 +1,6 @@
 package com.example.rickandmorty.ui.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,25 +18,45 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.serialization.Serializable
+import kotlin.system.exitProcess
 
 @Serializable
-object Profile
+object ProfileRoute
+
+@Composable
+fun ProfileScreen(
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
+) {
+    val userName by viewModel.userName.collectAsStateWithLifecycle()
+
+    BackHandler {
+        exitProcess(0)
+    }
+
+    ProfileScreenContent(
+        userName = userName ?: "",
+        onLogout = { viewModel.logout(onLogout) },
+        modifier = modifier
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(
+fun ProfileScreenContent(
+    userName: String,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -64,7 +85,6 @@ fun ProfileScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-
             Image(
                 painter = painterResource(id = android.R.drawable.ic_menu_gallery),
                 contentDescription = "Profile Picture",
@@ -73,11 +93,10 @@ fun ProfileScreen(
                     .clip(CircleShape)
             )
 
-
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Mariana Castañeda",
+                text = userName,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -103,12 +122,4 @@ fun ProfileScreen(
             }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ProfileScreenPreview() {
-    ProfileScreen(
-        onLogout = {}
-    )
 }

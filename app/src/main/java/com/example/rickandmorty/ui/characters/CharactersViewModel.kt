@@ -1,52 +1,35 @@
 package com.example.rickandmorty.ui.characters
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.rickandmorty.Character
 import com.example.rickandmorty.CharacterDb
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import com.example.rickandmorty.data.local.RickAndMortyDatabase
+import com.example.rickandmorty.data.repository.CharacterRepository
+import kotlinx.coroutines.flow.Flow
 
-class CharactersViewModel : ViewModel() {
-    private val _state = MutableStateFlow(CharactersState())
-    val state = _state.asStateFlow()
+class CharactersViewModel(
+    private val characterRepository: CharacterRepository
+) : ViewModel() {
 
-    private val characterDb = CharacterDb()
+    val characters: Flow<List<Character>> = characterRepository.getAllCharacters()
 
-    init {
-        loadCharacters()
-    }
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = (this[APPLICATION_KEY] as Application)
+                val database = RickAndMortyDatabase.getDatabase(application)
 
-    fun loadCharacters() {
-        _state.update {
-            it.copy(
-                isLoading = true,
-                hasError = false
-            )
-        }
-
-        viewModelScope.launch {
-            delay(4000L)
-            val randomNumber = (1..10).random()
-
-            if (randomNumber % 2 == 0) {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        data = characterDb.getAllCharacters(),
-                        hasError = false
+                CharactersViewModel(
+                    characterRepository = CharacterRepository(
+                        database.characterDao(),
+                        CharacterDb()
                     )
-                }
-            } else {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        data = emptyList(),
-                        hasError = true
-                    )
-                }
+                )
             }
         }
     }

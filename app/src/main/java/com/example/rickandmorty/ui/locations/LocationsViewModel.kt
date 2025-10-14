@@ -1,52 +1,35 @@
 package com.example.rickandmorty.ui.locations
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.rickandmorty.Location
 import com.example.rickandmorty.LocationDb
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import com.example.rickandmorty.data.local.RickAndMortyDatabase
+import com.example.rickandmorty.data.repository.LocationRepository
+import kotlinx.coroutines.flow.Flow
 
-class LocationsViewModel : ViewModel() {
-    private val _state = MutableStateFlow(LocationsState())
-    val state = _state.asStateFlow()
+class LocationsViewModel(
+    private val locationRepository: LocationRepository
+) : ViewModel() {
 
-    private val locationDb = LocationDb()
+    val locations: Flow<List<Location>> = locationRepository.getAllLocations()
 
-    init {
-        loadLocations()
-    }
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = (this[APPLICATION_KEY] as Application)
+                val database = RickAndMortyDatabase.getDatabase(application)
 
-    fun loadLocations() {
-        _state.update {
-            it.copy(
-                isLoading = true,
-                hasError = false
-            )
-        }
-
-        viewModelScope.launch {
-            delay(4000L)
-            val randomNumber = (1..10).random()
-
-            if (randomNumber % 2 == 0) {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        data = locationDb.getAllLocations(),
-                        hasError = false
+                LocationsViewModel(
+                    locationRepository = LocationRepository(
+                        database.locationDao(),
+                        LocationDb()
                     )
-                }
-            } else {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        data = emptyList(),
-                        hasError = true
-                    )
-                }
+                )
             }
         }
     }

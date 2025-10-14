@@ -1,4 +1,4 @@
-package com.example.rickandmorty.ui.locations
+/*package com.example.rickandmorty.ui.locations
 
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -35,3 +35,4 @@ fun NavGraphBuilder.locationsGraph(navController: NavHostController) {
         }
     }
 }
+*/

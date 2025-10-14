@@ -1,58 +1,61 @@
 package com.example.rickandmorty.ui.locationdetail
 
+import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.toRoute
+import com.example.rickandmorty.Location
 import com.example.rickandmorty.LocationDb
-import kotlinx.coroutines.delay
+import com.example.rickandmorty.data.local.RickAndMortyDatabase
+import com.example.rickandmorty.data.repository.LocationRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class LocationDetail(val locationId: Int)
 
 class LocationDetailViewModel(
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    private val locationRepository: LocationRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LocationDetailState())
     val state = _state.asStateFlow()
 
-    private val locationDb = LocationDb()
     private val locationId: Int = savedStateHandle.toRoute<LocationDetail>().locationId
 
-    init {
-        loadLocation()
+    init { loadLocation() }
+
+    private fun loadLocation() {
+        viewModelScope.launch {
+            val location: Location? = locationRepository.getLocationById(locationId)
+            _state.update { it.copy(location = location) }
+        }
     }
 
-    fun loadLocation() {
-        _state.update {
-            it.copy(
-                isLoading = true,
-                hasError = false
-            )
-        }
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = (this[APPLICATION_KEY] as Application)
+                val database = RickAndMortyDatabase.getDatabase(application)
+                val savedStateHandle = createSavedStateHandle()
 
-        viewModelScope.launch {
-            delay(2000L)
-            val randomNumber = (1..10).random()
-
-            if (randomNumber % 2 == 0) {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        data = locationDb.getLocationById(locationId),
-                        hasError = false
+                LocationDetailViewModel(
+                    savedStateHandle = savedStateHandle,
+                    locationRepository = LocationRepository(
+                        database.locationDao(),
+                        LocationDb()
                     )
-                }
-            } else {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        data = null,
-                        hasError = true
-                    )
-                }
+                )
             }
         }
     }
